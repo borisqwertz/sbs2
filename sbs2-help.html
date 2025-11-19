@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBS2 Help - Santorini Board Sandbox</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #e0e0e0;
+            background-color: #1a1a1a;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #333;
+        }
+
+        h1 {
+            color: #BF4B4B;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            color: #BF4B4B;
+            margin: 30px 0 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #333;
+        }
+
+        h3 {
+            color: #d0d0d0;
+            margin: 20px 0 10px;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        a {
+            color: #BF4B4B;
+            text-decoration: none;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+
+        .main-content {
+            flex: 2;
+            min-width: 300px;
+        }
+
+        .sidebar {
+            flex: 1;
+            min-width: 250px;
+            background-color: #2a2a2a;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .feature-card {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .keyboard-shortcut {
+            background-color: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            border: 1px solid #555;
+        }
+
+        .button-example {
+            display: inline-block;
+            background-color: #3a3a3a;
+            padding: 5px 10px;
+            border-radius: 4px;
+            margin: 5px;
+            font-size: 0.9rem;
+        }
+
+        .active-button {
+            background-color: #BF4B4B;
+        }
+
+        .step {
+            margin-bottom: 25px;
+            padding-left: 20px;
+            border-left: 3px solid #333;
+        }
+
+        .step-number {
+            display: inline-block;
+            background-color: #BF4B4B;
+            color: white;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 25px;
+            margin-right: 10px;
+        }
+
+        ul,
+        ol {
+            margin-left: 20px;
+            margin-bottom: 15px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        code {
+            background-color: #333;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #e0e0e0;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 30px;
+            padding: 10px 20px;
+            background-color: #3a3a3a;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+
+        .back-link:hover {
+            background-color: #BF4B4B;
+            text-decoration: none;
+        }
+
+        .warning {
+            background-color: #5a2a2a;
+            padding: 10px 15px;
+            border-radius: 4px;
+            border-left: 4px solid #b04a4a;
+            margin: 15px 0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>SBS2 Help & How-To Guide</h1>
+    </header>
+
+    <div class="container">
+        <div class="sidebar">
+            <h2>Quick Navigation</h2>
+            <ul>
+                <li><a href="#basic-interactions">Basic Interactions</a></li>
+                <li><a href="#touch-mode">Touch Mode</a></li>
+                <li><a href="#keyboard-shortcuts">Keyboard Shortcuts</a></li>
+                <li><a href="#history-system">History System</a></li>
+                <li><a href="#import-export">Import & Export</a></li>
+                <li><a href="#gods-powers">Gods & Powers</a></li>
+                <li><a href="#customization">Customization</a></li>
+                <li><a href="#puzzle-creation">Puzzle Creation</a></li>
+                <li><a href="#older-versions">Older Versions</a></li>
+            </ul>
+            <div class="warning">
+                <h3>Compatibility Note</h3>
+                <p>SBS2 works best in modern browsers with JavaScript enabled. Some features may not work in older
+                    browsers.</p>
+            </div>
+        </div>
+        <div class="main-content">
+            <section id="basic-interactions">
+                <h2>Basic Board Interactions</h2>
+
+                <div class="feature-card">
+                    <h3>Placing Workers and Tokens</h3>
+                    <p>Drag and drop workers and tokens from the toolbox onto the board:</p>
+                    <ul>
+                        <li><strong>Workers</strong>: Wm (White male), Wf (White female), Bm (Blue male), Bf (Blue
+                            female), etc.</li>
+                        <li><strong>Tokens</strong>: Wt (White token), Bt (Blue token), etc.</li>
+                    </ul>
+                    <p>Simply drag from the toolbox and drop on any empty board space.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Building Structures</h3>
+                    <p>Build structures on the board using mouse clicks:</p>
+                    <ul>
+                        <li><strong>Left-click</strong>: Add a building level (up to 3 levels)</li>
+                        <li><strong>Right-click</strong>: Remove a building level</li>
+                        <li><strong>Middle-click</strong>: Toggle dome (can only be placed on level 3)</li>
+                    </ul>
+                    <p>Alternatively, use the touch mode buttons.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Moving Pieces</h3>
+                    <p>Drag workers or tokens from one cell to another to move them:</p>
+                    <ul>
+                        <li>Drag a worker to an empty cell to move it</li>
+                        <li>Drag a worker off the board to remove it</li>
+                        <li>Tokens can be moved similarly</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="touch-mode">
+                <h2>Touch Mode for Touch Devices</h2>
+
+                <div class="feature-card">
+                    <h3>Touch Mode Buttons</h3>
+                    <p>
+                        <span class="button-example active-button">move</span>
+                        <span class="button-example">dome</span>
+                        <span class="button-example">remove</span>
+                        <span class="button-example">build</span>
+                    </p>
+                    <p>These buttons allow you to set a specific interaction mode:</p>
+                    <ul>
+                        <li><strong>Move</strong>: Click to select and move workers/tokens</li>
+                        <li><strong>Dome</strong>: Click to toggle dome on/off</li>
+                        <li><strong>Remove</strong>: Click to remove building levels</li>
+                        <li><strong>Build</strong>: Click to add building levels</li>
+                    </ul>
+                    <p>The active mode is highlighted in red.</p>
+                </div>
+            </section>
+
+            <section id="keyboard-shortcuts">
+                <h2>Keyboard Shortcuts</h2>
+
+                <div class="feature-card">
+                    <h3>Navigation Shortcuts</h3>
+                    <ul>
+                        <li><span class="keyboard-shortcut">A</span>, <span class="keyboard-shortcut">←</span>, or <span
+                                class="keyboard-shortcut">Backspace</span>: Go back in history</li>
+                        <li><span class="keyboard-shortcut">D</span>, <span class="keyboard-shortcut">→</span>, or <span
+                                class="keyboard-shortcut">Enter</span>: Go forward in history</li>
+                        <li><span class="keyboard-shortcut">W</span>, <span class="keyboard-shortcut">↑</span>, or <span
+                                class="keyboard-shortcut">Home</span>: Go to start of history</li>
+                        <li><span class="keyboard-shortcut">S</span>, <span class="keyboard-shortcut">↓</span>, or <span
+                                class="keyboard-shortcut">End</span>: Go to end of history</li>
+                        <li><span class="keyboard-shortcut">Mouse Wheel</span> over board: Navigate history</li>
+                    </ul>
+                </div>
+            </section>
+
+            <section id="history-system">
+                <h2>History System</h2>
+
+                <div class="feature-card">
+                    <h3>Understanding the History Panel</h3>
+                    <p>Every action you take is recorded in the history panel. This allows you to:</p>
+                    <ul>
+                        <li>Navigate through previous board states</li>
+                        <li>See a log of all moves and actions</li>
+                        <li>Jump to any point in your editing session</li>
+                    </ul>
+
+                    <p>Use the navigation buttons or keyboard shortcuts to move through history.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Marking and Loading Turns</h3>
+                    <p>You can mark important positions in your history:</p>
+                    <ul>
+                        <li>Click <span class="button-example">mark turn</span> to save the current position</li>
+                        <li>Click <span class="button-example">load turn</span> to return to the marked position</li>
+                    </ul>
+                    <p>This is useful for comparing different variations or returning to a key position.</p>
+                </div>
+            </section>
+
+            <section id="import-export">
+                <h2>Importing and Exporting</h2>
+
+                <div class="feature-card">
+                    <h3>Copying and Importing History</h3>
+                    <p>SBS2 supports multiple formats for importing and exporting game states:</p>
+                    <ul>
+                        <li><strong>Copy History</strong>: Copies the current history in SBS2 format</li>
+                        <li><strong>Import History</strong>: Imports from clipboard (supports SBS2 and <a
+                                href="https://github.com/JPricey/santorini-ai">JPricey/santorini-ai</a> formats)</li>
+                        <li><strong>Export AI</strong>: Exports in JPricey/santorini-ai format for compatibility with
+                            the native app (make sure the god names are supported)</li>
+                    </ul>
+                </div>
+
+                <div class="feature-card">
+                    <h3>URL Integration</h3>
+                    <p>SBS2 can store board states directly in the URL:</p>
+                    <ul>
+                        <li><span class="button-example">write URL</span>: Saves current board state to URL</li>
+                        <li><span class="button-example">write URL + future turns</span>: Saves current state AND
+                            following turns</li>
+                        <li><span class="button-example">reload from URL</span>: Loads the board state from the current
+                            URL</li>
+                    </ul>
+                    <p>To share specific board positions with others.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Screenshots</h3>
+                    <p>Capture images of your board:</p>
+                    <ul>
+                        <li><span class="button-example"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+                                    fill="currentColor" class="bi bi-image" viewBox="0 0 16 16">
+                                    <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0" />
+                                    <path
+                                        d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z" />
+                                </svg></span>: Takes a screenshot of the current board</li>
+                    </ul>
+                    <p>The screenshot will be downloaded as a PNG file.</p>
+                </div>
+            </section>
+
+            <section id="gods-powers">
+                <h2>Gods and Powers</h2>
+
+                <div class="feature-card">
+                    <h3>Selecting Gods</h3>
+                    <p>Click on the god names above the history panel to select different gods:</p>
+                    <ul>
+                        <li>Click "Mortal" or any god name to open the selection panel</li>
+                        <li>Hover over god names to see their powers</li>
+                        <li>Select a god to assign it to that player</li>
+                        <li>Choose "Custom..." to enter a custom god name</li>
+                    </ul>
+                    <p>God selections are saved in the URL when you use the "write URL" functions.</p>
+                </div>
+            </section>
+
+            <section id="customization">
+                <h2>Customization Options</h2>
+
+                <div class="feature-card">
+                    <h3>Layout Options</h3>
+                    <ul>
+                        <li><span class="button-example">L</span>: Toggle between stacked and side-by-side layout</li>
+                        <li><span class="button-example">#</span>: Show/hide coordinates on the board</li>
+                        <li><span class="button-example">👁</span>: Show/hide the toolbox</li>
+                        <li><span class="button-example">s/h</span>: Show/hide the history panel</li>
+                    </ul>
+                    <p>Drag the slider to resize the board.</p>
+                </div>
+            </section>
+
+            <section id="puzzle-creation">
+                <h2>Puzzle Creation</h2>
+
+                <div class="feature-card">
+                    <h3>Creating a Puzzle</h3>
+                    <div class="step">
+                        <span class="step-number">1</span>
+                        <strong>Set up the puzzle position</strong> with workers and buildings.
+                    </div>
+                    <div class="step">
+                        <span class="step-number">2</span>
+                        <strong>Use "write URL"</strong> to create a shareable link.
+                    </div>
+                    <div class="step">
+                        <span class="step-number">3</span>
+                        <strong>Add the solution</strong> by playing the correct moves after the initial position.
+                    </div>
+                    <div class="step">
+                        <span class="step-number">4</span>
+                        <strong>Use "write URL + future turns"</strong> to include the solution in the URL.
+                    </div>
+                </div>
+            </section>
+
+            <section id="older-versions">
+                <h2>Older Versions</h2>
+
+                <div class="feature-card">
+
+                    <p>If you're looking for older versions:</p>
+                    <ul>
+                        <li><a href="https://borisqwertz.github.io/sbs/" target="_blank">SBS (Original Version)</a> -
+                            Version 1</li>
+                        <li><a href="https://borisqwertz.github.io/sbs2a/" target="_blank">SBS2a (Alpha Version)</a> -
+                            Start of the rework</li>
+                    </ul>
+                </div>
+            </section>
+        </div>
+
+
+    </div>
+
+    <a href="index.html" class="back-link">← Back to SBS2</a>
+</body>
+
+</html>
