@@ -785,6 +785,7 @@ function writeURL() {
     window.history.replaceState({}, '', location.pathname);
     const newParams = saveBoardstate();
     window.history.replaceState({}, '', `${location.pathname}?${newParams}`);
+    showFeedback($writeURLButton, `URL written`, "write in URL");
 }
 
 /**
@@ -793,7 +794,6 @@ function writeURL() {
 function writeURLWithFutureHistory() {
     // Don't update URL during imports
     if (isImporting) {
-
         return;
     }
 
@@ -822,20 +822,20 @@ function writeURLWithFutureHistory() {
         }
     }
 
-    // Construct the URL with appended history using % as delimiter
+    // Construct the URL with appended history using URL-safe delimiters
     let newURL = `${location.pathname}?${startingState}`;
 
     if (futureMoves.length > 0) {
-        const futureHistoryString = futureMoves.join('%'); // Use % instead of ,
-        // No need to URL encode since % is already URL-safe
-        newURL += `&his(${futureHistoryString})`;
+        const futureHistoryString = futureMoves.join('~');
+        const encodedHistory = encodeURIComponent(futureHistoryString);
+        newURL += `&his=${encodedHistory}`;
     }
 
     // Update the URL without reloading
     window.history.replaceState({}, '', newURL);
 
     // Provide feedback
-    showFeedback($writeURLButton, `URL + ${futureMoves.length} future turns`, "write URL");
+    showFeedback($writeURLWithHistoryButton, `URL + ${futureMoves.length} future turns`, "write URL + future turns");
 }
 
 /**
@@ -856,9 +856,9 @@ function writeURLWithFutureHistoryFromCurrent() {
     let newURL = `${location.pathname}?${currentState}`;
 
     if (futureMoves.length > 0) {
-        const futureHistoryString = futureMoves.join('%');
+        const futureHistoryString = futureMoves.join('~');
         const encodedHistory = encodeURIComponent(futureHistoryString);
-        newURL += `&his(${encodedHistory})`;
+        newURL += `&his=${encodedHistory}`;
     }
 
     window.history.replaceState({}, '', newURL);
@@ -1060,62 +1060,25 @@ function drawTestBoard(boardState) {
 
         // Check for JPricey format with appended history FIRST
         const jpriceyWithHistoryMatch = urlParams.match(/^(\d{25}\/\d+\/[^&]+)&his\((.*)\)$/);
-        // Replace the nested setTimeout with a proper async approach:
-        if (jpriceyWithHistoryMatch) {
 
-            const boardPart = jpriceyWithHistoryMatch[1];
-            historyToAppend = jpriceyWithHistoryMatch[2];
+        // Check for NEW encoded format first: &his=encoded_string
+        const newHistoryMatch = urlParams.match(/&his=([^&]+)/);
+        // Check for OLD legacy format: &his(...)
+        const legacyWithHistoryMatch = urlParams.match(/&his\((.*)\)$/);
 
-
-
-
-            // Preserve the original URL
-            const originalURL = window.location.href;
-
-            // Use a promise to ensure sequential execution
-            const importWithHistory = async () => {
-                await new Promise(resolve => {
-                    importJPriceyHistory(boardPart);
-                    setTimeout(resolve, 300); // Wait for JPricey import to complete
-                });
-
-                if (historyToAppend) {
-
-                    importLegacyHistoryAppend(historyToAppend);
-
-                    // Restore the original URL after import is complete
-                    setTimeout(() => {
-                        window.history.replaceState({}, '', originalURL);
-
-                    }, 200);
-                }
-            };
-
-            importWithHistory();
-            return;
-        }
-        // Check for pure JPricey format (without history)
-        else if (urlParams.match(/^\d{25}\/\d+\/[^&]+$/)) {
-
-            importJPriceyHistory(urlParams);
-            return;
-        }
-        // Check for legacy format with appended history
-        else {
-            const legacyWithHistoryMatch = urlParams.match(/(.*)&his\((.*)\)$/);
-            if (legacyWithHistoryMatch) {
-
-                const boardPart = legacyWithHistoryMatch[1];
-                historyToAppend = legacyWithHistoryMatch[2];
-
-
-
-
-                params = new URLSearchParams(boardPart);
-            } else {
-                // Normal URL parameter parsing (legacy format without history)
-                params = new URLSearchParams(urlParams);
-            }
+        if (newHistoryMatch) {
+            // NEW FORMAT: URL-encoded history parameter
+            const boardPart = urlParams.split('&his=')[0];
+            historyToAppend = decodeURIComponent(newHistoryMatch[1]);
+            params = new URLSearchParams(boardPart);
+        } else if (legacyWithHistoryMatch) {
+            // OLD FORMAT: Legacy parentheses format (backward compatibility)
+            const boardPart = urlParams.split('&his(')[0];
+            historyToAppend = legacyWithHistoryMatch[1];
+            params = new URLSearchParams(boardPart);
+        } else {
+            // No history appended
+            params = new URLSearchParams(urlParams);
         }
     } else if (typeof boardState === 'string') {
         // Check for mixed format in history string
@@ -1143,11 +1106,20 @@ function drawTestBoard(boardState) {
         }
         // Check for legacy format with history
         else {
-            const legacyWithHistoryMatch = boardState.match(/^([^&]*(?:&[^&]+)*)&his\((.*)\)$/);
-            if (legacyWithHistoryMatch) {
+            // Check for NEW encoded format first
+            const newHistoryMatch = boardState.match(/&his=([^&]+)/);
+            // Check for OLD legacy format
+            const legacyWithHistoryMatch = boardState.match(/&his\((.*)\)$/);
 
-                const boardPart = legacyWithHistoryMatch[1];
-                historyToAppend = legacyWithHistoryMatch[2];
+            if (newHistoryMatch) {
+                // NEW FORMAT
+                const boardPart = boardState.split('&his=')[0];
+                historyToAppend = decodeURIComponent(newHistoryMatch[1]);
+                params = new URLSearchParams(boardPart);
+            } else if (legacyWithHistoryMatch) {
+                // OLD FORMAT (backward compatibility)
+                const boardPart = boardState.split('&his(')[0];
+                historyToAppend = legacyWithHistoryMatch[1];
                 params = new URLSearchParams(boardPart);
             } else {
                 isFromHistory = boardHistory.includes(boardState);
@@ -1292,7 +1264,7 @@ function importHistory(historyString) {
             } else {
                 importLegacyHistory(historyString);
                 console.log("trying importLegacyHistory");
-                
+
             }
         } catch (error) {
             console.error('Import failed:', error);
@@ -2005,298 +1977,6 @@ function copyJPriceyExport() {
 }
 
 /**
- * Imports history and appends it to the current history instead of overwriting
- */
-function importHistoryAppend(historyString) {
-    const format = detectFormat(historyString);
-
-    // Show loading indicator
-    $importHistoryButton.text('Importing...').prop('disabled', true);
-
-    // Store current history state
-    const currentHistoryLength = boardHistory.length;
-    const currentHistoryIndex = historyIndex;
-
-    // Use setTimeout to allow UI to update
-    setTimeout(() => {
-        try {
-            if (format === 'jpricey') {
-                importJPriceyHistoryAppend(historyString);
-
-            } else {
-                importLegacyHistoryAppend(historyString);
-
-            }
-        } catch (error) {
-            console.error('Import append failed:', error);
-            alert('Import append failed: ' + error.message);
-
-            // Restore original state on error
-            historyIndex = currentHistoryIndex;
-            if (boardHistory.length > currentHistoryLength) {
-                boardHistory.length = currentHistoryLength;
-                gMessage.length = currentHistoryLength;
-            }
-        } finally {
-            $importHistoryButton.text('import history').prop('disabled', false);
-        }
-    }, 10);
-}
-
-/**
- * Appends JPricey history to existing history
- */
-function importJPriceyHistoryAppend(historyString) {
-
-
-    isImporting = true;
-    batchDrawQueue.clear();
-
-    const startTime = performance.now();
-
-    try {
-        // Store the starting point for new history
-        const startIndex = boardHistory.length;
-        let historyCounter = 0;
-        const newBoardHistory = [];
-        const newGMessages = [];
-        let highlightIndex = -1;
-
-        // Precompute cell order
-        const cellOrder = [
-            'A5', 'B5', 'C5', 'D5', 'E5',
-            'A4', 'B4', 'C4', 'D4', 'E4',
-            'A3', 'B3', 'C3', 'D3', 'E3',
-            'A2', 'B2', 'C2', 'D2', 'E2',
-            'A1', 'B1', 'C1', 'D1', 'E1'
-        ];
-
-        // IMPROVED TURN SPLITTING - Split by JPricey format pattern
-        let turns = [];
-
-        // Method 1: Split by spaces that are preceded by 25 digits and followed by slash and number
-        const turnPattern = /(\d{25}\/\d+\/[^\/]+\/[^\/\s]+)/g;
-        const matches = historyString.match(turnPattern);
-
-        if (matches && matches.length > 0) {
-            turns = matches;
-
-        } else {
-            // Method 2: Split by spaces and filter for valid JPricey format
-            turns = historyString.split(/\s+/).filter(turn => {
-                const parts = turn.split('/');
-                return parts.length >= 4 && parts[0].length === 25 && /^\d+$/.test(parts[0]);
-            });
-
-        }
-
-        // Method 3: If still no turns, try to split by lines
-        if (turns.length === 0) {
-            turns = historyString.split('\n').filter(line => line.trim());
-
-        }
-
-
-
-        // Process each turn
-        turns.forEach((turnString, index) => {
-            let isHighlighted = false;
-
-            if (turnString.startsWith('>')) {
-                turnString = turnString.substring(1).trim();
-                isHighlighted = true;
-                highlightIndex = startIndex + index;
-            }
-
-            // Clean up the turn string
-            turnString = turnString.replace(/\s+/g, ' ').trim();
-
-            const parts = turnString.split('/');
-
-            if (parts.length < 4) {
-
-                return;
-            }
-
-            const boardString = parts[0].trim();
-            const turnNumber = parts[1].trim();
-            const player1Data = parts[2].trim();
-            const player2Data = parts[3].trim();
-
-            // Validate board string
-            if (boardString.length !== 25 || !/^\d+$/.test(boardString)) {
-
-                return;
-            }
-
-            // Clear the board for this state (fast version)
-            clearBoardFast();
-
-            // Process the 25-digit board string
-            for (let i = 0; i < 25; i++) {
-                const cellId = cellOrder[i];
-                const level = parseInt(boardString[i]);
-                const $cell = cellCache[cellId];
-
-                if (!isNaN(level)) {
-                    if (level === 0) {
-                        $cell.attr('data-b', '0').attr('data-d', '0');
-                    } else if (level >= 1 && level <= 3) {
-                        $cell.attr('data-b', level.toString()).attr('data-d', '0');
-                    } else if (level === 4) {
-                        $cell.attr('data-b', '3').attr('data-d', '1');
-                    }
-                }
-            }
-
-            // Process both players and capture god names
-            const player1GodName = processPlayerData(player1Data, 'white');
-            const player2GodName = processPlayerData(player2Data, 'blue');
-
-            // Set god names for this turn
-            setGodNames(player1GodName, player2GodName, true);
-
-            // Save the state to history (without DOM updates)
-            const newState = saveBoardstate();
-            let actionText = `Turn ${turnNumber}`;
-            if (isHighlighted) {
-                actionText = `→ ${actionText}`;
-            }
-
-            newBoardHistory.push(newState);
-            newGMessages.push(actionText);
-            historyCounter++;
-        });
-
-
-
-
-        // Append new history to existing history
-        boardHistory.push(...newBoardHistory);
-        gMessage.push(...newGMessages);
-
-        // Set highlight index if found, otherwise go to FIRST of new turns
-        if (highlightIndex !== -1 && highlightIndex < boardHistory.length) {
-            historyIndex = highlightIndex;
-        } else {
-            historyIndex = startIndex - 1;  // Stay at current state before appended turns
-        }
-
-        // Draw final state
-        if (boardHistory.length > 0) {
-
-            isImporting = false;
-            drawTestBoard(boardHistory[historyIndex]);
-        }
-
-    } catch (error) {
-        console.error('❌ ERROR in importJPriceyHistoryAppend:', error);
-        throw error;
-    } finally {
-        isImporting = false;
-        const endTime = performance.now();
-        const duration = (endTime - startTime).toFixed(2);
-
-
-    }
-
-    // Reuse the existing processPlayerData function from importJPriceyHistory
-    function processPlayerData(playerData, color) {
-        // ... (same implementation as in importJPriceyHistory)
-        if (!playerData) {
-            return 'mortal';
-        }
-
-        let godName = 'mortal';
-        let workersString = '';
-        let tokens = [];
-
-        // Case 1: Has brackets [tokens]
-        if (playerData.includes('[') && playerData.includes(']')) {
-            const bracketStart = playerData.indexOf('[');
-            const bracketEnd = playerData.indexOf(']');
-
-            godName = playerData.substring(0, bracketStart);
-            const bracketContent = playerData.substring(bracketStart + 1, bracketEnd);
-            const afterBracket = playerData.substring(bracketEnd + 1);
-
-            if (afterBracket.startsWith(':')) {
-                workersString = afterBracket.substring(1);
-            } else {
-                workersString = afterBracket;
-            }
-
-            // Parse tokens from bracket content
-            if (bracketContent.includes('|')) {
-                const [level, tokensString] = bracketContent.split('|');
-                tokens = tokensString.split(',').map(cell => cell.trim()).filter(cell =>
-                    cell && cell.match(/^[A-Ea-e][1-5]$/i)
-                );
-            } else {
-                tokens = bracketContent.split(',').map(cell => cell.trim()).filter(cell =>
-                    cell && cell.match(/^[A-Ea-e][1-5]$/i)
-                );
-            }
-        }
-        // Case 2: Has colon but no brackets (just workers)
-        else if (playerData.includes(':')) {
-            const colonIndex = playerData.indexOf(':');
-            godName = playerData.substring(0, colonIndex);
-            workersString = playerData.substring(colonIndex + 1);
-        }
-        // Case 3: No special notation (just workers or just god name)
-        else {
-            if (playerData.includes(',')) {
-                godName = 'mortal';
-                workersString = playerData;
-            } else {
-                godName = playerData;
-                workersString = '';
-            }
-        }
-
-        // Parse and place workers
-        if (workersString) {
-            const workerCells = workersString.split(',').map(cell => cell.trim()).filter(cell =>
-                cell && cell.match(/^[A-Ea-e][1-5]$/i)
-            );
-
-            workerCells.forEach((cellId, workerIndex) => {
-                const cleanCellId = cellId.toUpperCase();
-                const $cell = cellCache[cleanCellId];
-
-                if ($cell && $cell.length > 0) {
-                    let workerType = color === 'white' ? 'Wm' : 'Bm';
-                    $cell.attr('data-w', workerType);
-                }
-            });
-        }
-
-        // Place tokens
-        if (tokens.length > 0) {
-            tokens.forEach((cellId) => {
-                const cleanCellId = cellId.toUpperCase();
-                const $cell = cellCache[cleanCellId];
-
-                if ($cell && $cell.length > 0) {
-                    const tokenType = color === 'white' ? 'Wt' : 'Bt';
-
-                    // Find empty token slot
-                    for (let i = 1; i <= 4; i++) {
-                        if ($cell.attr(`data-t${i}`) === '0') {
-                            $cell.attr(`data-t${i}`, tokenType);
-                            break;
-                        }
-                    }
-                }
-            });
-        }
-
-        return godName;
-    }
-}
-
-/**
  * Appends legacy history to existing history - enhanced for numbered format
  */
 function importLegacyHistoryAppend(historyString) {
@@ -2310,58 +1990,74 @@ function importLegacyHistoryAppend(historyString) {
         const newBoardHistory = [];
         const newGMessages = [];
 
+        // DECODING: Handle multiple delimiter types for backward compatibility
+        let decodedHistory = historyString;
 
+        // First, try to decode URI component (for old % format)
+        try {
+            decodedHistory = decodeURIComponent(historyString);
+        } catch (e) {
+            // If URI decoding fails, use the string as-is (new format)
+            decodedHistory = historyString;
+        }
 
-        // FIX: We need to decode URI component BUT preserve % as delimiter
-        // First, replace % delimiters with a temporary marker
-        const tempMarker = '___TEMP_DELIMITER___';
-        const stringWithTempMarkers = historyString.replace(/%/g, tempMarker);
-
-        // Then decode the URI component
-        const decodedString = decodeURIComponent(stringWithTempMarkers);
-
-        // Finally, restore % delimiters
-        const decodedHistory = decodedString.replace(new RegExp(tempMarker, 'g'), '%');
-
-
-        // NEW PARSING: Handle percent-separated format like "E1(2)%A3-A2%A3(X)%D3-D4"
+        // NEW PARSING: Handle multiple delimiter types
         const actions = [];
 
-        // Method 1: Split by percent for the new format
-        const percentActions = decodedHistory.split('%').map(action => action.trim()).filter(action =>
+        // Method 1: Split by tilde (new primary delimiter)
+        const tildeActions = decodedHistory.split('~').map(action => action.trim()).filter(action =>
             action && action.length > 1
         );
 
-        if (percentActions.length > 0) {
-
-            actions.push(...percentActions);
-        } else {
-            // Method 2: Fallback to comma-separated (backward compatibility)
-            const commaActions = decodedHistory.split(',').map(action => action.trim()).filter(action =>
+        if (tildeActions.length > 1 || (tildeActions.length === 1 && tildeActions[0] !== decodedHistory)) {
+            actions.push(...tildeActions);
+        }
+        // Method 2: Split by underscore (alternative delimiter)
+        else {
+            const underscoreActions = decodedHistory.split('_').map(action => action.trim()).filter(action =>
                 action && action.length > 1
             );
-            if (commaActions.length > 0) {
 
-                actions.push(...commaActions);
-            } else {
-                // Method 3: Fallback to numbered pattern parsing
-                const turnPattern = /(\d+)\.\s+([A-Ea-e][1-5].*?)(?=\s+\d+\.\s+|$)/g;
-                let match;
+            if (underscoreActions.length > 1 || (underscoreActions.length === 1 && underscoreActions[0] !== decodedHistory)) {
+                actions.push(...underscoreActions);
+            }
+            // Method 3: Split by comma (backward compatibility)
+            else {
+                const commaActions = decodedHistory.split(',').map(action => action.trim()).filter(action =>
+                    action && action.length > 1
+                );
 
-                while ((match = turnPattern.exec(decodedHistory)) !== null) {
-                    const turnNumber = match[1];
-                    const action = match[2].trim();
-                    if (action && action.length > 1) {
-                        actions.push(action);
+                if (commaActions.length > 0) {
+                    actions.push(...commaActions);
+                }
+                // Method 4: Fallback to percent (legacy support)
+                else {
+                    const percentActions = decodedHistory.split('%').map(action => action.trim()).filter(action =>
+                        action && action.length > 1
+                    );
 
+                    if (percentActions.length > 0) {
+                        actions.push(...percentActions);
+                    }
+                    // Method 5: Fallback to numbered pattern parsing
+                    else {
+                        const turnPattern = /(\d+)\.\s+([A-Ea-e][1-5].*?)(?=\s+\d+\.\s+|$)/g;
+                        let match;
+
+                        while ((match = turnPattern.exec(decodedHistory)) !== null) {
+                            const turnNumber = match[1];
+                            const action = match[2].trim();
+                            if (action && action.length > 1) {
+                                actions.push(action);
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Method 4: If still no actions found, try simple splitting by spaces
+        // Method 6: If still no actions found, try simple splitting by spaces
         if (actions.length === 0) {
-
             // Split by spaces and look for valid game actions
             const parts = decodedHistory.split(/\s+/).filter(part => {
                 // Look for patterns like: E1(2), A3-A2, A3(X), etc.
@@ -2373,7 +2069,6 @@ function importLegacyHistoryAppend(historyString) {
             });
 
             actions.push(...parts);
-
         }
 
 
