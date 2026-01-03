@@ -866,27 +866,29 @@ function writeEntireGameHistory() {
         }
     }
 
-    // Construct the URL with first state and all moves
-    let newURL = `${location.pathname}?${firstState}`;
-
+    // Construct the full URL
+    let queryString = firstState;
+    
     if (allMoves.length > 0) {
         const historyString = allMoves.join('~');
         const encodedHistory = encodeURIComponent(historyString);
-        newURL += `&his=${encodedHistory}`;
+        queryString += `&his=${encodedHistory}`;
     }
+    
+    // Create the full URL including protocol and domain
+    const fullURL = `${window.location.origin}${window.location.pathname}?${queryString}`;
 
-    // Update the URL without reloading
-    window.history.replaceState({}, '', newURL);
+    // Update the URL without reloading (use the relative version)
+    window.history.replaceState({}, '', `?${queryString}`);
 
-    // Copy the URL to clipboard
-    navigator.clipboard.writeText(newURL).then(() => {
+    // Copy the full URL to clipboard
+    navigator.clipboard.writeText(fullURL).then(() => {
         showFeedback($writeEntireGameButton, `Copied game`, "write entire game");
     }).catch(err => {
         console.error('Failed to copy: ', err);
         showFeedback($writeEntireGameButton, "Copy failed", "write entire game");
     });
 }
-
 /**
  * Helper function for when we're at the current/latest state
  */
