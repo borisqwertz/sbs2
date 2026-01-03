@@ -21,7 +21,7 @@ let $userSaveButton, $userLoadButton, $hideButton;
 let $backButton, $forthButton, $startButton, $endButton, $copyHistoryButton;
 let $exportJPriceyButton, $screenShotButton;
 let $editGodsButton, $importHistoryButton, $importHistoryAppendButton;
-let $writeURLButton, $writeURLWithHistoryButton, $loadBoardButton, $resetButton, $toggleTouchButton;
+let $writeURLButton, $writeURLWithHistoryButton, $writeEntireGameButton, $loadBoardButton, $resetButton, $toggleTouchButton;
 let $moveButton, $domeButton, $removeButton, $buildButton;
 let $toggleTouch;
 let $player1GodDisplay, $player2GodDisplay;
@@ -65,6 +65,7 @@ function initializeSelectors() {
 
     $writeURLWithHistoryButton = $("#writeURLWithHistoryButton");
     $writeURLButton = $("#writeURLButton");
+    $writeEntireGameButton = $("#writeEntireGameButton");
     $loadBoardButton = $("#loadBoardButton");
     $resetButton = $("#resetButton");
     $toggleTouchButton = $("#toggleTouchButton");
@@ -239,6 +240,7 @@ function setupEventHandlers() {
     // Game management
     $writeURLButton.click(writeURL);
     $writeURLWithHistoryButton.click(writeURLWithFutureHistory);
+    $writeEntireGameButton.click(writeEntireGameHistory);
     $loadBoardButton.click(() => location.reload());
     $resetButton.click(resetGame);
 
@@ -836,6 +838,53 @@ function writeURLWithFutureHistory() {
 
     // Provide feedback
     showFeedback($writeURLWithHistoryButton, `URL + ${futureMoves.length} future turns`, "write URL + future turns");
+}
+
+/**
+ * Writes entire game history (from start to current position) to URL and copies to clipboard
+ */
+function writeEntireGameHistory() {
+    // Don't update URL during imports
+    if (isImporting) {
+        return;
+    }
+
+    // Save current position
+    const currentIndex = historyIndex;
+
+    // Go to the first state (index 0)
+    const firstState = boardHistory[0];
+    
+    // Collect all moves from the beginning to current position
+    let allMoves = [];
+    for (let i = 1; i <= currentIndex; i++) {
+        // Skip empty or system messages
+        if (gMessage[i] && gMessage[i] !== "url" && gMessage[i] !== "user save") {
+            // Remove turn numbers and use single-character format
+            const action = gMessage[i].replace(/^\d+\.\s*/, ''); // Remove "X. " prefix
+            allMoves.push(action);
+        }
+    }
+
+    // Construct the URL with first state and all moves
+    let newURL = `${location.pathname}?${firstState}`;
+
+    if (allMoves.length > 0) {
+        const historyString = allMoves.join('~');
+        const encodedHistory = encodeURIComponent(historyString);
+        newURL += `&his=${encodedHistory}`;
+    }
+
+    // Update the URL without reloading
+    window.history.replaceState({}, '', newURL);
+
+    // Copy the URL to clipboard
+    navigator.clipboard.writeText(newURL).then(() => {
+        showFeedback($writeEntireGameButton, `Copied game`, "write entire game");
+    }).catch(err => {
+        console.error('Failed to copy: ', err);
+        showFeedback($writeEntireGameButton, "Copy failed", "write entire game");
+    });
 }
 
 /**
