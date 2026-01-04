@@ -825,56 +825,16 @@ function writeURLWithFutureHistory() {
     }
 
     // Construct the URL with appended history using URL-safe delimiters
-    let newURL = `${location.pathname}?${startingState}`;
+    let queryString = startingState;
 
     if (futureMoves.length > 0) {
         const futureHistoryString = futureMoves.join('~');
         const encodedHistory = encodeURIComponent(futureHistoryString);
-        newURL += `&his=${encodedHistory}`;
-    }
-
-    // Update the URL without reloading
-    window.history.replaceState({}, '', newURL);
-
-    // Provide feedback
-    showFeedback($writeURLWithHistoryButton, `URL + ${futureMoves.length} future turns`, "write URL + future turns");
-}
-
-/**
- * Writes entire game history (from start to current position) to URL and copies to clipboard
- */
-function writeEntireGameHistory() {
-    // Don't update URL during imports
-    if (isImporting) {
-        return;
-    }
-
-    // Save current position
-    const currentIndex = historyIndex;
-
-    // Go to the first state (index 0)
-    const firstState = boardHistory[0];
-    
-    // Collect all moves from the beginning to current position
-    let allMoves = [];
-    for (let i = 1; i <= currentIndex; i++) {
-        // Skip empty or system messages
-        if (gMessage[i] && gMessage[i] !== "url" && gMessage[i] !== "user save") {
-            // Remove turn numbers and use single-character format
-            const action = gMessage[i].replace(/^\d+\.\s*/, ''); // Remove "X. " prefix
-            allMoves.push(action);
-        }
-    }
-
-    // Construct the full URL
-    let queryString = firstState;
-    
-    if (allMoves.length > 0) {
-        const historyString = allMoves.join('~');
-        const encodedHistory = encodeURIComponent(historyString);
         queryString += `&his=${encodedHistory}`;
+        // Add parameter to highlight first turn (index 0 for replay/puzzles)
+        queryString += `&turn=0`;
     }
-    
+
     // Create the full URL including protocol and domain
     const fullURL = `${window.location.origin}${window.location.pathname}?${queryString}`;
 
@@ -883,12 +843,77 @@ function writeEntireGameHistory() {
 
     // Copy the full URL to clipboard
     navigator.clipboard.writeText(fullURL).then(() => {
-        showFeedback($writeEntireGameButton, `Copied game`, "write entire game");
+        showFeedback($writeURLWithHistoryButton, `URL + ${futureMoves.length} future turns`, "write URL + future turns");
     }).catch(err => {
         console.error('Failed to copy: ', err);
-        showFeedback($writeEntireGameButton, "Copy failed", "write entire game");
+        showFeedback($writeURLWithHistoryButton, "Copy failed", "write URL + future turns");
+        
+        // Fallback: Update URL only
+        window.history.replaceState({}, '', newURL);
     });
 }
+
+function writeEntireGameHistory() {
+    // Don't update URL during imports
+    if (isImporting) {
+        return;
+    }
+
+    // Save the current position
+    const currentIndex = historyIndex;
+    
+    // Go to the first state (index 0) and save it properly
+    if (boardHistory.length > 0) {
+        // Draw the first state to ensure we capture it correctly
+        drawTestBoard(boardHistory[0]);
+        const firstState = saveBoardstate();
+        
+        // Restore current position
+        historyIndex = currentIndex;
+        drawTestBoard(boardHistory[historyIndex]);
+        
+        // Collect all moves from the beginning to current position
+        let allMoves = [];
+        for (let i = 1; i <= currentIndex; i++) {
+            // Skip empty or system messages
+            if (gMessage[i] && gMessage[i] !== "url" && gMessage[i] !== "user save") {
+                // Remove turn numbers and use single-character format
+                const action = gMessage[i].replace(/^\d+\.\s*/, ''); // Remove "X. " prefix
+                allMoves.push(action);
+            }
+        }
+
+        // Construct the full URL
+        let queryString = firstState;
+        
+        if (allMoves.length > 0) {
+            const historyString = allMoves.join('~');
+            const encodedHistory = encodeURIComponent(historyString);
+            queryString += `&his=${encodedHistory}`;
+            
+            // Add highlight marker for the current turn
+            // We need to encode which turn should be highlighted
+            queryString += `&turn=${currentIndex}`;
+        }
+        
+        // Create the full URL including protocol and domain
+        const fullURL = `${window.location.origin}${window.location.pathname}?${queryString}`;
+
+        // Update the URL without reloading (use the relative version)
+        window.history.replaceState({}, '', `?${queryString}`);
+
+        // Copy the full URL to clipboard
+        navigator.clipboard.writeText(fullURL).then(() => {
+            showFeedback($writeEntireGameButton, `Copied game`, "write entire game");
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            showFeedback($writeEntireGameButton, "Copy failed", "write entire game");
+        });
+    } else {
+        showFeedback($writeEntireGameButton, "No history to copy", "write entire game");
+    }
+}
+
 /**
  * Helper function for when we're at the current/latest state
  */
@@ -1104,10 +1129,17 @@ function drawTestBoard(boardState) {
     const validAttributes = new Set(['b', 'd', 'w', 't1', 't2', 't3', 't4']);
     const cellUpdates = new Map();
     let historyToAppend = null;
+    let highlightTurn = -1; // Add this variable to track which turn to highlight
 
     // Determine state source
     if (typeof boardState === 'undefined' || boardState === null) {
         const urlParams = window.location.search.slice(1);
+
+        // Check for turn parameter for highlighting
+        const turnMatch = urlParams.match(/&turn=(\d+)/);
+        if (turnMatch) {
+            highlightTurn = parseInt(turnMatch[1]);
+        }
 
         // Check for JPricey format with appended history FIRST
         const jpriceyWithHistoryMatch = urlParams.match(/^(\d{25}\/\d+\/[^&]+)&his\((.*)\)$/);
@@ -1132,11 +1164,18 @@ function drawTestBoard(boardState) {
             params = new URLSearchParams(urlParams);
         }
     } else if (typeof boardState === 'string') {
+        // Check for turn parameter in the boardState string
+        const turnMatch = boardState.match(/&turn=(\d+)/);
+        if (turnMatch) {
+            highlightTurn = parseInt(turnMatch[1]);
+            // Remove the turn parameter from boardState for parsing
+            boardState = boardState.replace(/&turn=\d+/, '');
+        }
+        
         // Check for mixed format in history string
         // Check for JPricey format with history FIRST
         const jpriceyWithHistoryMatch = boardState.match(/^(\d{25}\/\d+\/[^&]+)&his\((.*)\)$/);
         if (jpriceyWithHistoryMatch) {
-
             const boardPart = jpriceyWithHistoryMatch[1];
             historyToAppend = jpriceyWithHistoryMatch[2];
             importJPriceyHistory(boardPart);
@@ -1151,7 +1190,6 @@ function drawTestBoard(boardState) {
         }
         // Check for pure JPricey format
         else if (boardState.match(/^\d{25}\/\d+\/[^&]+$/)) {
-
             importJPriceyHistory(boardState);
             return;
         }
@@ -1243,19 +1281,45 @@ function drawTestBoard(boardState) {
 
     // Process appended history if present (for legacy format)
     if (historyToAppend) {
-
-
         // Save the initial board state to history first
         const initialState = saveBoardstate();
         if (!isFromHistory && !isImporting) {
             updateHistory(initialState, "url");  // Changed from "initial setup" to "url"
         }
 
+        // Store the current boardHistory length before appending
+        const historyLengthBeforeAppend = boardHistory.length;
+        
         // Then append the history
         setTimeout(() => {
             importLegacyHistoryAppend(historyToAppend);
+            
+            // After appending history, check if we should highlight a specific turn
+            if (highlightTurn >= 0) {
+                // Set a small delay to ensure history is fully loaded
+                setTimeout(() => {
+                    // Calculate the actual index considering the initial state
+                    let targetIndex = highlightTurn;
+                    
+                    // If highlightTurn is 0, we want the initial state (after URL load)
+                    // If highlightTurn > 0, we want that specific turn
+                    if (targetIndex === 0 && boardHistory.length > 0) {
+                        historyIndex = 0;
+                    } else if (targetIndex > 0 && targetIndex < boardHistory.length) {
+                        historyIndex = targetIndex;
+                    }
+                    
+                    drawTestBoard(boardHistory[historyIndex]);
+                    updateHistoryItems();
+                }, 150);
+            }
         }, 100);
     } else {
+        // Check if we should highlight a turn even without appended history
+        if (highlightTurn >= 0 && highlightTurn < boardHistory.length) {
+            historyIndex = highlightTurn;
+        }
+        
         // Update history state normally (no appended history)
         if (!isFromHistory && !isImporting) {
             const currentState = saveBoardstate();
